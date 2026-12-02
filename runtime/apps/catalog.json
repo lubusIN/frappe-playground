@@ -20,7 +20,7 @@
       "pythonDependencies": [
         "Unidecode~=1.4.0",
         "barcodenumber~=0.5.0",
-        "holidays~=0.87",
+        "holidays>=0.87,<0.100",
         "python-youtube~=0.9.9",
         "pypng~=0.20220715.0",
         "mt-940>=4.26.0"

@@ -1,4 +1,4 @@
-export const PYODIDE_BASE_URL = 'https://cdn.jsdelivr.net/pyodide/v314.0.0/full/'
+export const PYODIDE_BASE_URL = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/'
 
 export async function initializePyodide({
   globalScope,
@@ -78,7 +78,19 @@ except Exception:
   `)
 
   log('Loading core packages...')
-  await pyodide.loadPackage(['micropip', 'cryptography', 'tzdata'])
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await pyodide.loadPackage(['micropip', 'cryptography', 'tzdata'])
+      break
+    } catch (err) {
+      if (attempt < 3) {
+        log(`Retrying core packages (attempt ${attempt + 1}/3)...`)
+        await new Promise(r => setTimeout(r, 1000 * attempt))
+        continue
+      }
+      throw err
+    }
+  }
   await pyodide.runPythonAsync(String.raw`
 # Ensure micropip uses resilient pyfetch and fetch_bytes
 try:
@@ -108,7 +120,8 @@ except Exception:
       await micropip.install(pythonPackages, { keep_going: true })
       break
     } catch (err) {
-      if (attempt < 3 && err?.message?.includes?.("Can't find a pure Python 3 wheel")) {
+      const msg = err?.message || ''
+      if (attempt < 3 && (msg.includes("Can't find a pure Python 3 wheel") || msg.includes('Failed to fetch'))) {
         log(`Retrying package resolution (attempt ${attempt + 1}/3)...`)
         await new Promise(r => setTimeout(r, 2000 * attempt))
         continue

@@ -34,7 +34,19 @@ export async function prepareApp({
   cryptoApi = globalThis.crypto,
 }) {
   if (app.pythonDependencies.length) {
-    await pyodide.pyimport('micropip').install(app.pythonDependencies, { keep_going: true })
+    const micropip = pyodide.pyimport('micropip')
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await micropip.install(app.pythonDependencies, { keep_going: true })
+        break
+      } catch (err) {
+        if (attempt < 3 && err?.message?.includes?.("Can't find a pure Python 3 wheel")) {
+          await new Promise(r => setTimeout(r, 2000 * attempt))
+          continue
+        }
+        throw err
+      }
+    }
   }
   const appUrl = app.archiveSha256
     ? `/${app.archive}?sha256=${app.archiveSha256}`

@@ -39,7 +39,8 @@ export const PYTHON_PACKAGES = Object.freeze([
   'requests',
   'urllib3',
   'nh3',
-  'Babel',
+  // Frappe's get_translations_from_mo calls m.context.decode(); Babel 2.18+ returns str instead of bytes.
+  'Babel<2.18',
   'MarkupSafe',
   'PyYAML',
   'beautifulsoup4',

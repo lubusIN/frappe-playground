@@ -32,7 +32,7 @@ The generated site config enables developer mode, disables CSRF checks, disables
 
 Execution is local after dependencies are loaded, but the current build is not a fully offline bundle:
 
-- Pyodide is loaded from the exact configured base URL `https://cdn.jsdelivr.net/pyodide/v314.0.0/full/` and cached by the Service Worker. Treat `packages/server/src/boot.js` as the source of truth for this tag.
+- Pyodide is loaded from the exact configured base URL `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/` and cached by the Service Worker. Treat `packages/server/src/boot.js` as the source of truth for this tag.
 - Core and catalog-app Python dependencies may be downloaded by `micropip` at browser boot or install time.
 - The playground fetches its prepared Frappe runtime, database, assets, and app archives from the deployment origin.
 - Optional app behavior may call its own third-party APIs.
