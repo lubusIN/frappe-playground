@@ -28,7 +28,7 @@ Frappe always sees `site1` and SQLite. The Service Worker supplies the correspon
 
 ## Python boot
 
-`packages/server/src/boot.js` loads Pyodide from the pinned jsDelivr path `pyodide/v314.0.0/full/`, preloads `micropip`, `cryptography`, and `tzdata`, then installs `runtime/config/packages.js` dependencies with `micropip` and `keep_going`. `filesystem.js` fetches the asset manifest and prepared archive, then writes or restores the environment. Authored Python files are converted to a generated JavaScript source module by `scripts/generate-python-sources.mjs`, keeping worker imports static and deployable.
+`packages/server/src/boot.js` loads Pyodide from the pinned jsDelivr path `pyodide/v314.0.8/full/`, preloads `micropip`, `cryptography`, and `tzdata`, then installs `runtime/config/packages.js` dependencies with `micropip` and `keep_going`. `filesystem.js` fetches the asset manifest and prepared archive, then writes or restores the environment. Authored Python files are converted to a generated JavaScript source module by `scripts/generate-python-sources.mjs`, keeping worker imports static and deployable.
 
 `runtime/python/wsgi_server.py` adapts request envelopes to Frappe’s WSGI application and exports responses plus cookie state. It serves uploaded `/files/` content only from the site’s resolved public directory and rejects traversal outside that root. It exhausts WSGI iterables inside Python because generator wrappers cannot safely cross the JS boundary. `request-handler.js` owns the JavaScript bridge, destroys temporary PyProxy objects, and serializes execution.
 
