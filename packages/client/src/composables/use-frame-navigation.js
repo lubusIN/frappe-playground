@@ -125,16 +125,33 @@ export function useFrameNavigation({ ready, instanceId }) {
   }
 
   function reloadFrame() {
-    if (!ready.value || !iframeRef.value) return
+    if (!ready.value || !iframeRef.value) return Promise.resolve()
+
+    const iframe = iframeRef.value
+    const loaded = typeof iframe.addEventListener === 'function'
+      ? new Promise(resolve => {
+          let settled = false
+          const finish = () => {
+            if (settled) return
+            settled = true
+            clearTimeout(timer)
+            iframe.removeEventListener('load', finish)
+            resolve()
+          }
+          const timer = setTimeout(finish, 30000)
+          iframe.addEventListener('load', finish, { once: true })
+        })
+      : Promise.resolve()
 
     try {
       const url = frameUrl(normalizeAddress(address.value))
       frameSrc.value = url
       // Force reload by re-assigning the src property directly on the DOM element
-      iframeRef.value.src = url
+      iframe.src = url
     } catch (_) {
-      // Ignore transient cross-origin errors
+      return Promise.resolve()
     }
+    return loaded
   }
 
   function resetFrame() {
