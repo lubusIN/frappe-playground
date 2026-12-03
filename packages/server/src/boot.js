@@ -1,5 +1,10 @@
 export const PYODIDE_BASE_URL = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/'
 
+export function isRetryableMicropipError(err) {
+  const msg = err?.message || ''
+  return msg.includes("Can't find a pure Python 3 wheel") || msg.includes('Failed to fetch')
+}
+
 export async function initializePyodide({
   globalScope,
   fetchFn,
@@ -120,8 +125,7 @@ except Exception:
       await micropip.install(pythonPackages, { keep_going: true })
       break
     } catch (err) {
-      const msg = err?.message || ''
-      if (attempt < 3 && (msg.includes("Can't find a pure Python 3 wheel") || msg.includes('Failed to fetch'))) {
+      if (attempt < 3 && isRetryableMicropipError(err)) {
         log(`Retrying package resolution (attempt ${attempt + 1}/3)...`)
         await new Promise(r => setTimeout(r, 2000 * attempt))
         continue

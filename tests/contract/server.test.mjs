@@ -18,10 +18,11 @@ import {
   installPolyfillModule,
   shouldPersistRequest,
 } from '../../packages/server/src/request-handler.js'
-import { initializePyodide } from '../../packages/server/src/boot.js'
+import { initializePyodide, isRetryableMicropipError } from '../../packages/server/src/boot.js'
 import {
   appById,
   installCatalogApp,
+  prepareApp,
   prepareInstalledApps,
   uninstallCatalogApp,
 } from '../../packages/server/src/app-installer.js'
@@ -303,6 +304,62 @@ test('catalog apps are verified, unpacked, and installed into the scoped site', 
   assert.deepEqual(remaining, [])
   assert.deepEqual(writes.at(-1), ['/bench/sites/apps.txt', 'frappe\n'])
   assert.equal(calls.some(call => call[0] === 'python' && call[1].includes('remove_app')), true)
+})
+
+test('prepareApp retries retryable micropip errors up to 3 attempts using shared predicate', async () => {
+  assert.equal(isRetryableMicropipError(new Error("Can't find a pure Python 3 wheel")), true)
+  assert.equal(isRetryableMicropipError(new Error('Failed to fetch')), true)
+  assert.equal(isRetryableMicropipError(new Error('SyntaxError')), false)
+
+  const archive = new Uint8Array([9, 8, 7])
+  const archiveSha256 = Buffer.from(await crypto.subtle.digest('SHA-256', archive)).toString('hex')
+  const app = {
+    id: 'wiki',
+    archive: 'apps/wiki/app.zip',
+    archiveBytes: archive.byteLength,
+    archiveSha256,
+    pythonDependencies: ['mistune>=3.0'],
+  }
+
+  const origSetTimeout = globalThis.setTimeout
+  globalThis.setTimeout = fn => {
+    fn()
+    return 0
+  }
+  try {
+    let attempts = 0
+    const pyodide = {
+      pyimport: () => ({
+        install: async () => {
+          attempts++
+          if (attempts === 1) throw new Error('Failed to fetch')
+          if (attempts === 2) throw new Error("Can't find a pure Python 3 wheel for pkg")
+        },
+      }),
+      unpackArchive: () => {},
+    }
+    const fetchFn = async () => ({ ok: true, arrayBuffer: async () => archive.buffer })
+    await prepareApp({ pyodide, fetchFn, app, environmentRoot: '/runtime', cryptoApi: crypto })
+    assert.equal(attempts, 3)
+
+    let failAttempts = 0
+    const failingPyodide = {
+      pyimport: () => ({
+        install: async () => {
+          failAttempts++
+          throw new Error('Failed to fetch')
+        },
+      }),
+      unpackArchive: () => {},
+    }
+    await assert.rejects(
+      prepareApp({ pyodide: failingPyodide, fetchFn, app, environmentRoot: '/runtime', cryptoApi: crypto }),
+      /Failed to fetch/,
+    )
+    assert.equal(failAttempts, 3)
+  } finally {
+    globalThis.setTimeout = origSetTimeout
+  }
 })
 
 test('ensureStudioManifest writes manifest when missing and skips when present', async () => {
