@@ -57,12 +57,13 @@ export function useAppManager(getPlayground, {
       await playground[action](appId)
       if (getPlayground() !== playground || playground.disposed) return
       succeeded = true
-      installedApps.value = playground.listInstalledApps()
-      appOperationNotice.value = { type: 'success', message: `${title} ${verb}ed successfully.` }
-      showAppManager.value = true
       await nextTick()
       if (getPlayground() !== playground || playground.disposed) return
       await refreshView()
+      if (getPlayground() !== playground || playground.disposed) return
+      installedApps.value = playground.listInstalledApps()
+      appOperationNotice.value = { type: 'success', message: `${title} ${verb}ed successfully.` }
+      showAppManager.value = true
     } catch (error) {
       if (getPlayground() === playground && !playground.disposed) {
         const message = succeeded

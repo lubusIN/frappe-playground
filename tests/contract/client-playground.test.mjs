@@ -463,21 +463,21 @@ test('app operations await view refresh only after success', async () => {
     }
     const manager = useAppManager(() => runtime, {
       refreshView: () => new Promise(resolve => {
-        assert.equal(manager.showAppManager.value, true)
-        assert.equal(manager.appOperationNotice.value.type, 'success')
-        assert.match(manager.appOperationNotice.value.message, /wiki .*ed successfully/)
+        assert.equal(manager.appOperationNotice.value, null)
         refresh = resolve
       }),
     })
     const pending = manager[action]('wiki').then(() => { completed = true })
     await Promise.resolve()
-    assert.deepEqual(manager.installedApps.value, runtime.listInstalledApps())
     await manager[action]('wiki')
     assert.equal(calls, 1)
     assert.equal(completed, false)
     await new Promise(resolve => setImmediate(resolve))
     refresh()
     await pending
+    assert.deepEqual(manager.installedApps.value, runtime.listInstalledApps())
+    assert.equal(manager.appOperationNotice.value.type, 'success')
+    assert.match(manager.appOperationNotice.value.message, /wiki .*ed successfully/)
     assert.equal(manager.showAppManager.value, true)
     assert.equal(manager.installingAppId.value || manager.uninstallingAppId.value, '')
 

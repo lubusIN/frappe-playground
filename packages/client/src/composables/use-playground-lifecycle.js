@@ -41,7 +41,7 @@ export function usePlaygroundLifecycle({
       // its client router on the wrong page after app hooks change.
       // This also avoids returning to a route owned by an uninstalled app.
       frame.address.value = '/desk'
-      frame.reloadFrame()
+      return frame.reloadFrame()
     },
   })
   const { installedApps } = apps
