@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import IntroDialog from './components/IntroDialog.vue'
 import InfoDialog from './components/InfoDialog.vue'
 import AppManagerDialog from './components/AppManagerDialog.vue'
@@ -17,6 +17,14 @@ const {
   installApp, uninstallApp, initPlayground, stopPlayground, failPlayground,
 } = usePlaygroundLifecycle()
 const showInfoDialog = ref(false)
+const frameLoaded = ref(false)
+watch(ready, isReady => {
+  if (!isReady) frameLoaded.value = false
+})
+function onFrameLoad() {
+  frameLoaded.value = true
+  syncAddressFromFrame()
+}
 const { instanceManagerRef, showInstanceManager, instanceBusy, instanceError,
   createInstance, selectInstance, renameInstance, resetInstance, deleteInstance,
 } = useInstanceManager({ instanceId, instances, initPlayground, stopPlayground, failPlayground })
@@ -28,7 +36,8 @@ function reloadPage() { window.location.reload() }
   <main class="relative flex h-screen w-screen flex-col overflow-hidden bg-gray-50 dark:bg-gray-900 supports-[height:100dvh]:h-dvh">
 
     <LoadingScreen
-      v-show="!ready"
+      v-show="!ready || !frameLoaded"
+      class="!absolute inset-0 z-30"
       :booting="booting"
       :error="bootError"
       :steps="bootSteps"
@@ -42,11 +51,11 @@ function reloadPage() { window.location.reload() }
       :src="frameSrc"
       class="flex-1 min-h-0 w-full border-0 bg-transparent dark:bg-gray-900"
       title="Frappe Desk"
-      @load="syncAddressFromFrame"
+      @load="onFrameLoad"
     />
 
     <Dock
-      v-show="ready"
+      v-show="ready && frameLoaded"
       v-model:address="address"
       :active-instance-id="instanceId"
       :instances="instances"
@@ -59,7 +68,7 @@ function reloadPage() { window.location.reload() }
       @reload="reloadFrame"
     />
 
-    <IntroDialog v-if="ready" v-model="showIntroDialog" />
+    <IntroDialog v-if="ready && frameLoaded" v-model="showIntroDialog" />
     <InfoDialog v-if="ready" v-model="showInfoDialog" :boot-steps="bootSteps" />
     <AppManagerDialog
       v-if="ready"

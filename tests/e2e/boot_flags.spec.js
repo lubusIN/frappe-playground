@@ -15,7 +15,7 @@ test.describe('Boot Flags (URL Configuration)', () => {
         // Verify the desk URL inside the iframe (it shouldn't be /setup-wizard)
         const frame = page.frameLocator('#frappe-desk');
         // Check for an element unique to the desk, like the navbar or page content
-        await expect(frame.locator('.navbar, .page-head, .page-container, .main-section')).toBeVisible({ timeout: 60000 });
+        await expect(frame.locator('.navbar, .page-head, .page-container, .main-section').first()).toBeVisible({ timeout: 60000 });
         
         // Ensure no IntroDialog is shown
         await expect(page.locator('.intro-dialog')).toBeHidden();

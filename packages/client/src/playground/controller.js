@@ -32,7 +32,7 @@ export class PlaygroundController {
       recoveryChannelName: RECOVERY_CHANNEL_NAME,
       serviceWorkerRegistrationTimeoutMs: 15000,
       serviceWorkerUpgradeTimeoutMs: 30000,
-      readyDelayMs: 2000,
+      readyDelayMs: 0,
       appOperationTimeoutMs,
       ...options,
     }
@@ -194,11 +194,15 @@ export class PlaygroundController {
           ? [...event.data.payload.installedApps]
           : []
         this.progress(RuntimeStage.FRAPPE, 'done', 'Frappe booted successfully!')
-        this.readyTimer = this.environment.setTimeoutFn(() => {
-          if (!this.disposed) {
-            this.emit(PlaygroundEventType.READY, { instanceId: this.session.id })
-          }
-        }, this.options.readyDelayMs)
+        if (this.options.readyDelayMs > 0) {
+          this.readyTimer = this.environment.setTimeoutFn(() => {
+            if (!this.disposed) {
+              this.emit(PlaygroundEventType.READY, { instanceId: this.session.id })
+            }
+          }, this.options.readyDelayMs)
+        } else if (!this.disposed) {
+          this.emit(PlaygroundEventType.READY, { instanceId: this.session.id })
+        }
         return
       }
 
