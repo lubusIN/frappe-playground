@@ -104,11 +104,36 @@ export async function installRuntimeFilesystem({
 
   ensureDirectories(pyodide.FS, benchDirectories)
   mountFrappeTranslations({ fs: pyodide.FS, manifest, assetsEndpoint })
+  await ensureStudioManifest({ fs: pyodide.FS, fetchFn, assetsEndpoint, environmentRoot })
   return {
     assetsText,
     manifest,
     toString() { return assetsText },
     [Symbol.toPrimitive]() { return assetsText },
+  }
+}
+
+export async function ensureStudioManifest({ fs, fetchFn, assetsEndpoint, environmentRoot }) {
+  const studioViteDir = `${environmentRoot}/frappe/public/studio/.vite`
+  const studioManifestPath = `${studioViteDir}/manifest.json`
+  try {
+    fs.stat(studioManifestPath)
+    return
+  } catch (_) {}
+
+  try {
+    const response = await fetchFn(`${assetsEndpoint}/frappe/studio/.vite/manifest.json`)
+    if (!response?.ok) return
+    const text = await response.text()
+    ensureDirectories(fs, [
+      `${environmentRoot}/frappe`,
+      `${environmentRoot}/frappe/public`,
+      `${environmentRoot}/frappe/public/studio`,
+      studioViteDir,
+    ])
+    fs.writeFile(studioManifestPath, text)
+  } catch (_) {
+    // Optional: older runtimes without Studio assets omit this manifest.
   }
 }
 

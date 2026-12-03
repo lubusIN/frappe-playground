@@ -80,6 +80,10 @@ CMD cp -r /workspace/test-bench/env/lib/python3.14/site-packages/pypika /workspa
     cp -r /workspace/app_artifacts/apps /output/apps && \
     rm -rf /workspace/assets_export && \
     python /workspace/scripts/export-runtime-assets.py /workspace/test-bench/sites /workspace/assets_export && \
+    if [ -f /workspace/assets_export/assets/frappe/studio/.vite/manifest.json ]; then \
+        mkdir -p /workspace/archive_root/frappe/public/studio/.vite && \
+        cp /workspace/assets_export/assets/frappe/studio/.vite/manifest.json /workspace/archive_root/frappe/public/studio/.vite/manifest.json; \
+    fi && \
     python /workspace/scripts/package-core-runtime.py /workspace/archive_root /workspace/assets_export/assets /output/frappe_runtime.tar.gz && \
     find /workspace/test-bench/apps -name "node_modules" -type d -prune -exec rm -rf '{}' + && \
     tar -czhf /output/assets.tar.gz -C /workspace/assets_export assets && \
