@@ -60,10 +60,10 @@
       "id": "wiki",
       "title": "Frappe Wiki",
       "description": "A documentation and knowledge-base app.",
-      "version": "3.2.1",
+      "version": "3.6.0",
       "license": "MIT",
       "experimental": true,
-      "logo": "https://raw.githubusercontent.com/frappe/wiki/0c0adb06b9deb84d11d1f95e85df891c2a29f8da/wiki/public/images/wiki-logo.png",
+      "logo": "https://raw.githubusercontent.com/frappe/wiki/333e42f5657bf589d9897151a1e6c0652ff1b2d0/wiki/public/images/frappe-wiki-logo.svg",
       "frappeVersion": ">=16.0.0 <17.0.0",
       "archive": "apps/wiki/app.zip",
       "assetPrefix": "/assets/wiki",
@@ -78,7 +78,7 @@
       ],
       "source": {
         "repository": "https://github.com/frappe/wiki.git",
-        "ref": "0c0adb06b9deb84d11d1f95e85df891c2a29f8da"
+        "ref": "333e42f5657bf589d9897151a1e6c0652ff1b2d0"
       }
     },
     {
