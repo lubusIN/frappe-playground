@@ -101,6 +101,17 @@ class FrappeMocksStudioAndFlowTest(unittest.TestCase):
         self.assertEqual(list_skill_files("/nonexistent"), ([], False))
         self.assertIsNone(load_skill("/nonexistent/SKILL.md"))
 
+    def test_regex_fallback_supports_timeout_kwarg(self):
+        import regex
+
+        compiled = regex.compile(r"^abc\d+$")
+        self.assertIsNotNone(compiled.match("abc123"))
+        self.assertIsNotNone(
+            regex.search(r"hello", "HELLO world", flags=regex.IGNORECASE, timeout=0.1)
+        )
+        with self.assertRaises(regex.error):
+            regex.compile("[unclosed")
+
     def test_studio_patches_applied_on_import(self):
         import importlib.util
         import tempfile
