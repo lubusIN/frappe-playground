@@ -43,7 +43,7 @@ Open `http://localhost:5173/`. Existing runtime artifacts can be reused for clie
 | `npm run dev` | Start the playground development server |
 | `npm run docs:dev` | Start the documentation development server |
 | `npm run docs:screenshots` | Regenerate documentation screenshots |
-| `npm run build` | Build the playground and documentation into `dist/` |
+| `npm run build` | Build runtime, playground, and documentation into `dist/` |
 | `npm run test:contract` | Run the fast contract suite |
 | `npm test` | Run contract, clean-build, and browser tests |
 | `npm run predeploy` | Prepare and verify the Cloudflare Pages output |
