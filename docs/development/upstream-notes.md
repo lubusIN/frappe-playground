@@ -261,6 +261,7 @@ Frappe 16.62.1 bundles Studio and Flow in core, adding several import-time and b
 - `flow_harness.session.skills`: App install/uninstall hooks (`frappe.flow.assistant.assistant.sync_assistant_skills`) unconditionally import `MAX_SKILL_DIRECTORY_ENTRIES`, `list_skill_files`, and `load_skill` from `flow_harness` (from `flow/harness`, which depends on native AI/ML packages). `frappe_mocks.py` stubs `list_skill_files()` to return `([], False)`.
 - Studio Vite manifest and renderer: `frappe/www/studio.py` and `studio_renderer.html` read `frappe/public/studio/.vite/manifest.json` from MEMFS (`Dockerfile` copies it into `frappe_runtime.tar.gz` and `ensureStudioManifest()` in `packages/server/src/filesystem.js` fetches it as a fallback). `runtime/config/site.js` sets `webserver_port: 8000` for `get_vite_dev_server_port()`.
 - Studio browser-compiler patches: `_WikiPatcher` in `frappe_mocks.py` makes `StudioAppBuilder.build` a no-op when `can_build_bundle()` is `False` (preventing `subprocess.run("yarn")` `OSError` on publish) and sets `is_developer_mode = 0` in `StudioAppRenderer.update_context` so `studio_renderer.html` loads prebuilt `/assets/frappe/studio/` assets instead of a local Vite dev server.
+- `regex` stdlib `re` fallback: ERPNext `16.62.0` imports `regex` at module level in `bank_transaction_rule.py`. When `regex` is not installed, `frappe_mocks.py` registers a `re`-backed `regex` module that ignores the `timeout` keyword argument.
 
 ### Feature-path guards
 

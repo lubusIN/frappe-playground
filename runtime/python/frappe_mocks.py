@@ -536,6 +536,25 @@ create_mock(
 create_mock("flow_harness.session", skills=sys.modules["flow_harness.session.skills"])
 create_mock("flow_harness", session=sys.modules["flow_harness.session"])
 
+# ERPNext >= 16.62 imports `regex` (C extension) at module level in bank_transaction_rule.py.
+# Fall back to stdlib `re` (ignoring the `timeout` kwarg) when `regex` is not installed.
+import importlib.util as _importlib_util
+if _importlib_util.find_spec("regex") is None and "regex" not in sys.modules:
+    import re as _re
+    import types as _types
+    _regex_mod = _types.ModuleType("regex")
+    for _attr in dir(_re):
+        if not _attr.startswith("_"):
+            setattr(_regex_mod, _attr, getattr(_re, _attr))
+    for _fn_name in ("search", "match", "fullmatch", "findall", "finditer", "sub", "subn", "split"):
+        _orig_fn = getattr(_re, _fn_name)
+        def _make_wrapper(fn=_orig_fn):
+            def _wrapped(*args, timeout=None, **kwargs):
+                return fn(*args, **kwargs)
+            return _wrapped
+        setattr(_regex_mod, _fn_name, _make_wrapper())
+    sys.modules["regex"] = _regex_mod
+
 # Automatically mock these entire trees so we don't have to stub them one-by-one.
 # >>> mock-test-target-list: integrations
 sys.meta_path.insert(0, AutoMockFinder([
