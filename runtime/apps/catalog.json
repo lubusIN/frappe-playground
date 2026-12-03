@@ -5,10 +5,10 @@
       "id": "erpnext",
       "title": "ERPNext",
       "description": "An open-source suite for accounting, inventory, manufacturing, and more.",
-      "version": "16.53.0",
+      "version": "16.62.0",
       "license": "GPL-3.0",
       "experimental": true,
-      "logo": "https://raw.githubusercontent.com/frappe/erpnext/9cd11b19575bfc34f092a24f6c8b368c4dd69481/erpnext/public/images/erpnext-logo.svg",
+      "logo": "https://raw.githubusercontent.com/frappe/erpnext/76df2a3f07707d8741862b28f2dfa18078763580/erpnext/public/images/erpnext-logo.svg",
       "frappeVersion": ">=16.50.0 <17.0.0",
       "archive": "apps/erpnext/app.zip",
       "assetPrefix": "/assets/erpnext",
@@ -27,7 +27,7 @@
       ],
       "source": {
         "repository": "https://github.com/frappe/erpnext.git",
-        "ref": "9cd11b19575bfc34f092a24f6c8b368c4dd69481"
+        "ref": "76df2a3f07707d8741862b28f2dfa18078763580"
       }
     },
     {
