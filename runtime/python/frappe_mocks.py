@@ -564,7 +564,12 @@ import functools
 
 class _WikiPatcher:
     def find_spec(self, fullname, path, target=None):
-        if fullname in ("wiki.utils", "frappe.utils.jinja"):
+        if fullname in (
+            "wiki.utils",
+            "frappe.utils.jinja",
+            "frappe.studio.build",
+            "frappe.studio.doctype.studio_app.studio_app",
+        ):
             for finder in sys.meta_path:
                 if finder is self:
                     continue
@@ -593,6 +598,27 @@ class _WikiPatcher:
                                         jenv.globals.setdefault("get_tailwindcss_hash", lambda: "")
                                         return jenv
                                     module._get_jenv = safe_get_jenv
+                                elif module.__name__ == "frappe.studio.build" and hasattr(module, "StudioAppBuilder"):
+                                    orig_build = module.StudioAppBuilder.build
+                                    can_build = getattr(module, "can_build_bundle", lambda: False)
+                                    @functools.wraps(orig_build)
+                                    def safe_studio_build(self, *a, **k):
+                                        if not can_build():
+                                            return None
+                                        return orig_build(self, *a, **k)
+                                    module.StudioAppBuilder.build = safe_studio_build
+                                elif (
+                                    module.__name__ == "frappe.studio.doctype.studio_app.studio_app"
+                                    and hasattr(module, "StudioAppRenderer")
+                                ):
+                                    orig_update_context = module.StudioAppRenderer.update_context
+                                    @functools.wraps(orig_update_context)
+                                    def safe_update_context(self, *a, **k):
+                                        result = orig_update_context(self, *a, **k)
+                                        # Serve prebuilt Studio renderer assets instead of a local Vite dev server.
+                                        self.context.is_developer_mode = 0
+                                        return result
+                                    module.StudioAppRenderer.update_context = safe_update_context
                             loader.exec_module = exec_wrapper
                             setattr(loader, marker, True)
                         return spec
