@@ -301,6 +301,13 @@ class MariaDBPolyfillsTest(unittest.TestCase):
         row_missing = self.conn.execute('SELECT JSON_CONTAINS(\'["x", "y"]\', \'"z"\')').fetchone()
         self.assertEqual(row_missing[0], 0)
 
+    def test_greatest_and_least_functions(self):
+        self.assertEqual(self.conn.execute("SELECT GREATEST(1, 5, 3)").fetchone()[0], 5)
+        self.assertEqual(self.conn.execute("SELECT GREATEST('2026-01-01', '2026-12-03')").fetchone()[0], "2026-12-03")
+        self.assertIsNone(self.conn.execute("SELECT GREATEST(1, NULL, 3)").fetchone()[0])
+        self.assertEqual(self.conn.execute("SELECT LEAST(1, 5, 3)").fetchone()[0], 1)
+        self.assertIsNone(self.conn.execute("SELECT LEAST(1, NULL, 3)").fetchone()[0])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

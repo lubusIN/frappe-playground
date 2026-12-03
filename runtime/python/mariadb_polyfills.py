@@ -378,6 +378,24 @@ def _to_str(val):
     return str(val)
 
 
+def _sql_greatest(*args):
+    if not args or any(value is None for value in args):
+        return None
+    try:
+        return max(args)
+    except TypeError:
+        return max(args, key=str)
+
+
+def _sql_least(*args):
+    if not args or any(value is None for value in args):
+        return None
+    try:
+        return min(args)
+    except TypeError:
+        return min(args, key=str)
+
+
 def _sql_concat(*args):
     """MariaDB CONCAT(str1, str2, ...). Returns NULL if any argument is NULL."""
     if any(arg is None for arg in args):
@@ -601,6 +619,8 @@ def attach_mariadb_functions(connection):
     connection.create_function("locate", -1, _sql_locate)
     connection.create_function("json_unquote", 1, _sql_json_unquote)
     connection.create_function("json_contains", -1, _sql_json_contains)
+    connection.create_function("greatest", -1, _sql_greatest)
+    connection.create_function("least", -1, _sql_least)
     try:
         connection._mariadb_polyfills_attached = True
     except (AttributeError, TypeError):

@@ -34,11 +34,11 @@
       "id": "crm",
       "title": "Frappe CRM",
       "description": "An open-source customer relationship management app.",
-      "version": "1.85.1",
+      "version": "16.5.1",
       "license": "AGPL-3.0",
       "experimental": true,
-      "logo": "https://raw.githubusercontent.com/frappe/crm/a6dfe8bf39e74c22b6212a43c8dadfb569c12154/.github/logo.svg",
-      "frappeVersion": ">=15.0.0 <17.0.0",
+      "logo": "https://raw.githubusercontent.com/frappe/crm/111a788146d720f54c53ab311ff7b1d3f32844c1/.github/logo.svg",
+      "frappeVersion": ">=16.0.0 <17.0.0",
       "archive": "apps/crm/app.zip",
       "assetPrefix": "/assets/crm",
       "packageRoot": "crm",
@@ -47,11 +47,13 @@
         "locale"
       ],
       "pythonDependencies": [
-        "twilio==8.5.0"
+        "twilio==8.5.0",
+        "requests>=2.28.0",
+        "tldextract>=5.0.0"
       ],
       "source": {
         "repository": "https://github.com/frappe/crm.git",
-        "ref": "a6dfe8bf39e74c22b6212a43c8dadfb569c12154"
+        "ref": "111a788146d720f54c53ab311ff7b1d3f32844c1"
       }
     },
     {
