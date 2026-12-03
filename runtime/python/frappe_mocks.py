@@ -522,6 +522,20 @@ rq_mod.queue = create_mock("rq.queue", Queue=DummyQueue)
 # optional-module placeholder.
 create_mock("frappe.utils.sentry", capture_exception=lambda *a, **k: None)
 
+# frappe/studio imports frappe.bundler which imports frappe.commands at module level;
+# frappe/commands is omitted from the browser runtime archive.
+create_mock("frappe.commands", popen=lambda *a, **k: 0)
+
+# frappe/flow runs sync_skills() on app install/uninstall, importing flow_harness.session.skills.
+create_mock(
+    "flow_harness.session.skills",
+    MAX_SKILL_DIRECTORY_ENTRIES=1000,
+    list_skill_files=lambda folder: ([], False),
+    load_skill=lambda path: None,
+)
+create_mock("flow_harness.session", skills=sys.modules["flow_harness.session.skills"])
+create_mock("flow_harness", session=sys.modules["flow_harness.session"])
+
 # Automatically mock these entire trees so we don't have to stub them one-by-one.
 # >>> mock-test-target-list: integrations
 sys.meta_path.insert(0, AutoMockFinder([
