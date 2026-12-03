@@ -9,7 +9,7 @@
       "license": "GPL-3.0",
       "experimental": true,
       "logo": "https://raw.githubusercontent.com/frappe/erpnext/76df2a3f07707d8741862b28f2dfa18078763580/erpnext/public/images/erpnext-logo.svg",
-      "frappeVersion": ">=16.50.0 <17.0.0",
+      "frappeVersion": ">=16.60.0 <17.0.0",
       "archive": "apps/erpnext/app.zip",
       "assetPrefix": "/assets/erpnext",
       "packageRoot": "erpnext",

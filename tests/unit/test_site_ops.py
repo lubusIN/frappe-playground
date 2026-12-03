@@ -132,8 +132,12 @@ class SiteOpsTest(unittest.TestCase):
         class SQLiteDatabase:
             def __init__(self, path):
                 self._conn = sqlite3.connect(path)
+                self._cursor = None
 
             def close(self):
+                if self._cursor is not None:
+                    self._cursor.close()
+                    self._cursor = None
                 if self._conn is not None:
                     self._conn.close()
                     self._conn = None
@@ -141,10 +145,37 @@ class SiteOpsTest(unittest.TestCase):
         leaked = SQLiteDatabase(self.db_path)
         leaked._conn.execute("CREATE TABLE IF NOT EXISTS _leak_test (id INT)")
         leaked._conn.commit()
-        leaked._conn.execute("INSERT INTO _leak_test VALUES (1)")
-        # Uncommitted WAL write transaction blocks checkpoint until leaked connection is closed.
+        with sqlite_connection(self.db_path) as writer:
+            writer.execute("INSERT INTO _leak_test VALUES (1)")
+            writer.commit()
+        # Unconsumed read cursor blocks WAL truncate without an uncommitted write.
+        leaked._cursor = leaked._conn.execute("SELECT id FROM _leak_test")
+        self.assertFalse(leaked._conn.in_transaction)
         checkpoint_database(self.db_path)
         self.assertIsNone(leaked._conn)
+
+    def test_checkpoint_database_preserves_busy_error_for_pending_write(self):
+        class SQLiteDatabase:
+            def __init__(self, path):
+                self._conn = sqlite3.connect(path)
+
+            def close(self):
+                if self._conn is not None:
+                    self._conn.close()
+                    self._conn = None
+
+        leaked = SQLiteDatabase(self.db_path)
+        try:
+            leaked._conn.execute("CREATE TABLE IF NOT EXISTS _leak_test (id INT)")
+            leaked._conn.commit()
+            leaked._conn.execute("INSERT INTO _leak_test VALUES (1)")
+            self.assertTrue(leaked._conn.in_transaction)
+            with self.assertRaisesRegex(RuntimeError, "Database checkpoint is busy"):
+                checkpoint_database(self.db_path)
+            self.assertIsNotNone(leaked._conn)
+            self.assertTrue(leaked._conn.in_transaction)
+        finally:
+            leaked.close()
 
 
 if __name__ == "__main__":

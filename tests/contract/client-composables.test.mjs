@@ -54,7 +54,7 @@ function createMemoryStorage() {
   }
 }
 
-test('useFrameNavigation manages frame URL scoping and navigation commands', () => {
+test('useFrameNavigation manages frame URL scoping and navigation commands', async () => {
   const oldWindow = globalThis.window
   const oldDocument = globalThis.document
   const windowListeners = new Map()
@@ -98,6 +98,48 @@ test('useFrameNavigation manages frame URL scoping and navigation commands', () 
     frame.iframeRef.value = mockIframe
     frame.reloadFrame()
     assert.equal(mockIframe.src, '/scope:test-instance/desk')
+
+    // reloadFrame resolves on load and rejects on 30s timeout while cleaning up listeners
+    const origSetTimeout = globalThis.setTimeout
+    const origClearTimeout = globalThis.clearTimeout
+    try {
+      let scheduledTimeout = null
+      let clearedTimer = false
+      const listeners = new Map()
+      globalThis.setTimeout = (fn, ms) => {
+        scheduledTimeout = { fn, ms }
+        return 42
+      }
+      globalThis.clearTimeout = id => {
+        if (id === 42) clearedTimer = true
+      }
+
+      const eventIframe = {
+        src: '',
+        addEventListener(type, fn) { listeners.set(type, fn) },
+        removeEventListener(type, fn) {
+          if (listeners.get(type) === fn) listeners.delete(type)
+        },
+      }
+      frame.iframeRef.value = eventIframe
+
+      const loadPromise = frame.reloadFrame()
+      assert.equal(scheduledTimeout.ms, 30000)
+      assert.equal(listeners.has('load'), true)
+      listeners.get('load')()
+      await loadPromise
+      assert.equal(clearedTimer, true)
+      assert.equal(listeners.has('load'), false)
+
+      const timeoutPromise = frame.reloadFrame()
+      assert.equal(listeners.has('load'), true)
+      scheduledTimeout.fn()
+      await assert.rejects(timeoutPromise, /timed out/i)
+      assert.equal(listeners.has('load'), false)
+    } finally {
+      globalThis.setTimeout = origSetTimeout
+      globalThis.clearTimeout = origClearTimeout
+    }
 
     // resetFrame clears src and resets address
     frame.resetFrame()

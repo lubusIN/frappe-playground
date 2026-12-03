@@ -128,18 +128,28 @@ export function useFrameNavigation({ ready, instanceId }) {
     if (!ready.value || !iframeRef.value) return Promise.resolve()
 
     const iframe = iframeRef.value
+    let cleanup = () => {}
     const loaded = typeof iframe.addEventListener === 'function'
-      ? new Promise(resolve => {
+      ? new Promise((resolve, reject) => {
           let settled = false
-          const finish = () => {
+          cleanup = () => {
+            clearTimeout(timer)
+            iframe.removeEventListener?.('load', onLoad)
+          }
+          const onLoad = () => {
             if (settled) return
             settled = true
-            clearTimeout(timer)
-            iframe.removeEventListener('load', finish)
+            cleanup()
             resolve()
           }
-          const timer = setTimeout(finish, 30000)
-          iframe.addEventListener('load', finish, { once: true })
+          const onTimeout = () => {
+            if (settled) return
+            settled = true
+            cleanup()
+            reject(new Error('Frame reload timed out.'))
+          }
+          const timer = setTimeout(onTimeout, 30000)
+          iframe.addEventListener('load', onLoad, { once: true })
         })
       : Promise.resolve()
 
@@ -149,6 +159,7 @@ export function useFrameNavigation({ ready, instanceId }) {
       // Force reload by re-assigning the src property directly on the DOM element
       iframe.src = url
     } catch (_) {
+      cleanup()
       return Promise.resolve()
     }
     return loaded

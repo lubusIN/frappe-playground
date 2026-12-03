@@ -1,4 +1,5 @@
 import { validateAppCatalog, validateAppId } from '../../protocol/src/app-catalog.js'
+import { isRetryableMicropipError } from './boot.js'
 import { fetchBinary } from './filesystem.js'
 
 function bytesToHex(bytes) {
@@ -40,7 +41,7 @@ export async function prepareApp({
         await micropip.install(app.pythonDependencies, { keep_going: true })
         break
       } catch (err) {
-        if (attempt < 3 && err?.message?.includes?.("Can't find a pure Python 3 wheel")) {
+        if (attempt < 3 && isRetryableMicropipError(err)) {
           await new Promise(r => setTimeout(r, 2000 * attempt))
           continue
         }
