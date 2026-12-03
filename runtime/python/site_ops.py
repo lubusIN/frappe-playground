@@ -27,10 +27,37 @@ def sqlite_connection(db_path: str):
         conn.close()
 
 
+def _close_leaked_frappe_connections() -> bool:
+    """Close any leaked Frappe SQLiteDatabase connections not released by frappe.destroy()."""
+    import gc
+
+    closed = False
+    for obj in gc.get_objects():
+        if type(obj).__name__ == "SQLiteDatabase" and getattr(obj, "_conn", None) is not None:
+            try:
+                obj.close()
+                closed = True
+            except Exception:
+                pass
+    return closed
+
+
 def checkpoint_database(db_path: str) -> None:
     """Checkpoint SQLite WAL to ensure all transactions are merged before saving."""
+    try:
+        import frappe
+        if getattr(frappe, "db", None) and getattr(frappe.db, "_conn", None):
+            frappe.destroy()
+    except Exception:
+        pass
+
     with sqlite_connection(db_path) as conn:
         checkpoint = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        if checkpoint[0] != 0:
+            _close_leaked_frappe_connections()
+            import gc
+            gc.collect()
+            checkpoint = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
         if checkpoint[0] != 0:
             raise RuntimeError("Database checkpoint is busy; state was not saved.")
 
