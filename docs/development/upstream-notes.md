@@ -243,7 +243,7 @@ Upstream relevance:
 
 The playground implements a SQL translation and compatibility layer in `runtime/python/mariadb_polyfills.py`:
 
-- custom SQLite user functions for string operations (`CONCAT`, `CONCAT_WS`, `FIELD`, `LOCATE`), JSON helpers (`JSON_UNQUOTE`, `JSON_CONTAINS`), and date calculations (`mariadb_date_math`, `timestampdiff`, `date_format`);
+- custom SQLite user functions for string operations (`CONCAT`, `CONCAT_WS`, `FIELD`, `LOCATE`), JSON helpers (`JSON_UNQUOTE`, `JSON_CONTAINS`), comparison helpers (`GREATEST`, `LEAST`), and date calculations (`mariadb_date_math`, `timestampdiff`, `date_format`);
 - query rewriting for `INTERVAL` date math (`DATE_ADD`/`DATE_SUB`), `IF()` to `IIF()`, `ON DUPLICATE KEY UPDATE` to `ON CONFLICT DO UPDATE`, and stripping parentheses around operands of `UNION`;
 - sequence management emulating `CREATE SEQUENCE`, `NEXT VALUE FOR`, `NEXTVAL()`, and `SETVAL()` against SQLite; and
 - case-insensitive fallback (`COLLATE NOCASE`) for DocType name lookups and unified handling of SQLite constraint error codes (`SQLITE_CONSTRAINT_PRIMARYKEY` and `SQLITE_CONSTRAINT_UNIQUE`).
