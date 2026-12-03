@@ -128,6 +128,24 @@ class SiteOpsTest(unittest.TestCase):
         child_route = self.query_one("SELECT route FROM 'tabWiki Document' WHERE name = 'child'")
         self.assertEqual(child_route, "wiki/welcome-to-frappe-wiki")
 
+    def test_checkpoint_database_closes_leaked_frappe_connection(self):
+        class SQLiteDatabase:
+            def __init__(self, path):
+                self._conn = sqlite3.connect(path)
+
+            def close(self):
+                if self._conn is not None:
+                    self._conn.close()
+                    self._conn = None
+
+        leaked = SQLiteDatabase(self.db_path)
+        leaked._conn.execute("CREATE TABLE IF NOT EXISTS _leak_test (id INT)")
+        leaked._conn.commit()
+        leaked._conn.execute("INSERT INTO _leak_test VALUES (1)")
+        # Uncommitted WAL write transaction blocks checkpoint until leaked connection is closed.
+        checkpoint_database(self.db_path)
+        self.assertIsNone(leaked._conn)
+
 
 if __name__ == "__main__":
     unittest.main()

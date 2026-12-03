@@ -10,7 +10,7 @@ import {
   SITE_OPS_SOURCE,
   WSGI_SERVER_SOURCE,
 } from '../../artifacts/generated/python-sources.js'
-import { ensureDirectories } from '../../packages/server/src/filesystem.js'
+import { ensureDirectories, ensureStudioManifest } from '../../packages/server/src/filesystem.js'
 import {
   PLAYGROUND_POLYFILLS_DIR,
   PythonBridge,
@@ -303,6 +303,47 @@ test('catalog apps are verified, unpacked, and installed into the scoped site', 
   assert.deepEqual(remaining, [])
   assert.deepEqual(writes.at(-1), ['/bench/sites/apps.txt', 'frappe\n'])
   assert.equal(calls.some(call => call[0] === 'python' && call[1].includes('remove_app')), true)
+})
+
+test('ensureStudioManifest writes manifest when missing and skips when present', async () => {
+  const files = new Map()
+  const dirs = new Set()
+  const fs = {
+    stat(p) {
+      if (!files.has(p) && !dirs.has(p)) throw new Error('ENOENT')
+      return {}
+    },
+    mkdir(p) { dirs.add(p) },
+    writeFile(p, content) { files.set(p, content) },
+  }
+
+  let fetches = 0
+  const fetchFn = async url => {
+    fetches += 1
+    assert.equal(url, '/assets/frappe/studio/.vite/manifest.json')
+    return { ok: true, text: async () => '{"index.html":{"file":"assets/index.js"}}' }
+  }
+
+  await ensureStudioManifest({ fs, fetchFn, assetsEndpoint: '/assets', environmentRoot: '/env' })
+  assert.equal(fetches, 1)
+  assert.equal(
+    files.get('/env/frappe/public/studio/.vite/manifest.json'),
+    '{"index.html":{"file":"assets/index.js"}}',
+  )
+
+  // Already present -> does not re-fetch
+  await ensureStudioManifest({ fs, fetchFn, assetsEndpoint: '/assets', environmentRoot: '/env' })
+  assert.equal(fetches, 1)
+
+  // Missing remotely (404) -> no error thrown
+  files.clear()
+  await ensureStudioManifest({
+    fs,
+    fetchFn: async () => ({ ok: false, status: 404 }),
+    assetsEndpoint: '/assets',
+    environmentRoot: '/env',
+  })
+  assert.equal(files.has('/env/frappe/public/studio/.vite/manifest.json'), false)
 })
 
 test('app state refresh preserves the handler session and destroys failed contexts', async () => {

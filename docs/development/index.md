@@ -32,7 +32,7 @@ npm run docs:dev
 | `npm run build:runtime` | Validate apps and rebuild Docker-produced runtime artifacts |
 | `npm run build:playground` | Build and assemble only the root playground output |
 | `npm run docs:build` | Add documentation under `dist/docs` without clearing the root output |
-| `npm run build` | Build the playground and docs into one `dist/` tree |
+| `npm run build` | Build runtime, playground, and docs into one `dist/` tree |
 | `npm run predeploy` | Prepare, size-check, and verify the full publish artifact |
 | `npm run test:contract` | Run fast Node contract tests |
 | `npm run test:e2e:chromium` | Run the browser integration suite in Chromium |
