@@ -491,6 +491,23 @@ test('app operations await view refresh only after success', async () => {
     assert.equal(manager.showAppManager.value, true)
     assert.deepEqual(manager.installedApps.value, installedBeforeFailure)
     assert.equal(refresh, null)
+
+    // Rejected refreshView after successful mutation still updates installedApps.
+    const installedSet = new Set(action === 'installApp' ? [] : ['wiki'])
+    const rejectRuntime = {
+      [action]: async id => {
+        if (action === 'installApp') installedSet.add(id)
+        else installedSet.delete(id)
+      },
+      listInstalledApps: () => [...installedSet],
+    }
+    const rejectManager = useAppManager(() => rejectRuntime, {
+      refreshView: async () => { throw new Error('refresh failed') },
+    })
+    await rejectManager[action]('wiki')
+    assert.deepEqual(rejectManager.installedApps.value, action === 'installApp' ? ['wiki'] : [])
+    assert.equal(rejectManager.appOperationNotice.value.type, 'error')
+    assert.match(rejectManager.appInstallError.value, /could not refresh/)
   }
 })
 

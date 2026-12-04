@@ -226,6 +226,57 @@ for message, category, module, expected in [
   assert.equal(warningCheck.status, 0, warningCheck.stderr)
 })
 
+test('Pyodide loader retries loadPackage failures reported through errorCallback', async () => {
+  const origSetTimeout = globalThis.setTimeout
+  globalThis.setTimeout = fn => { fn(); return 0 }
+  try {
+    let attempts = 0
+    const pyodide = {
+      runPythonAsync: async () => {},
+      loadPackage: async (_packages, options) => {
+        attempts++
+        if (attempts < 3) {
+          options?.errorCallback?.(`transient load error ${attempts}`)
+        }
+      },
+      pyimport: () => ({ install: async () => {} }),
+    }
+    const logs = []
+    await initializePyodide({
+      globalScope: { loadPyodide: async () => pyodide },
+      fetchFn: async () => { throw new Error('unexpected fetch') },
+      pythonPackages: [],
+      log: message => logs.push(message),
+      baseUrl: 'https://cdn.test/pyodide/',
+    })
+    assert.equal(attempts, 3)
+    assert.equal(logs.filter(line => line.startsWith('Retrying core packages')).length, 2)
+
+    let failAttempts = 0
+    const failingPyodide = {
+      runPythonAsync: async () => {},
+      loadPackage: async (_packages, options) => {
+        failAttempts++
+        options?.errorCallback?.('persistent load error')
+      },
+      pyimport: () => ({ install: async () => {} }),
+    }
+    await assert.rejects(
+      initializePyodide({
+        globalScope: { loadPyodide: async () => failingPyodide },
+        fetchFn: async () => { throw new Error('unexpected fetch') },
+        pythonPackages: [],
+        log: () => {},
+        baseUrl: 'https://cdn.test/pyodide/',
+      }),
+      /persistent load error/,
+    )
+    assert.equal(failAttempts, 3)
+  } finally {
+    globalThis.setTimeout = origSetTimeout
+  }
+})
+
 test('catalog apps are verified, unpacked, and installed into the scoped site', async () => {
   const archive = new TextEncoder().encode('app archive')
   const digest = await crypto.subtle.digest('SHA-256', archive)
@@ -367,8 +418,9 @@ test('ensureStudioManifest writes manifest when missing and skips when present',
   const dirs = new Set()
   const fs = {
     stat(p) {
-      if (!files.has(p) && !dirs.has(p)) throw new Error('ENOENT')
-      return {}
+      if (files.has(p)) return { isFile: () => true, isDirectory: () => false, mode: 0o100644 }
+      if (dirs.has(p)) return { isFile: () => false, isDirectory: () => true, mode: 0o040755 }
+      throw new Error('ENOENT')
     },
     mkdir(p) { dirs.add(p) },
     writeFile(p, content) { files.set(p, content) },
@@ -397,6 +449,27 @@ test('ensureStudioManifest writes manifest when missing and skips when present',
   await ensureStudioManifest({
     fs,
     fetchFn: async () => ({ ok: false, status: 404 }),
+    assetsEndpoint: '/assets',
+    environmentRoot: '/env',
+  })
+  assert.equal(files.has('/env/frappe/public/studio/.vite/manifest.json'), false)
+
+  // Network rejection -> no error thrown and no manifest recorded
+  await ensureStudioManifest({
+    fs,
+    fetchFn: async () => { throw new Error('network error') },
+    assetsEndpoint: '/assets',
+    environmentRoot: '/env',
+  })
+  assert.equal(files.has('/env/frappe/public/studio/.vite/manifest.json'), false)
+
+  // writeFile throws -> no error thrown and no manifest recorded
+  await ensureStudioManifest({
+    fs: {
+      ...fs,
+      writeFile() { throw new Error('EACCES') },
+    },
+    fetchFn,
     assetsEndpoint: '/assets',
     environmentRoot: '/env',
   })

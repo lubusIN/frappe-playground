@@ -27,29 +27,19 @@ def sqlite_connection(db_path: str):
         conn.close()
 
 
-def _close_leaked_frappe_connections() -> tuple[bool, bool]:
-    """Close leaked Frappe SQLiteDatabase connections without pending transactions.
-
-    Returns ``(closed_any, has_pending_transactions)``.
-    """
+def _close_leaked_frappe_connections() -> bool:
+    """Close any leaked Frappe SQLiteDatabase connections not released by frappe.destroy()."""
     import gc
 
     closed = False
-    has_pending = False
     for obj in gc.get_objects():
-        if type(obj).__name__ == "SQLiteDatabase":
-            conn = getattr(obj, "_conn", None)
-            if conn is None:
-                continue
-            if getattr(conn, "in_transaction", False) or getattr(obj, "in_transaction", False):
-                has_pending = True
-                continue
+        if type(obj).__name__ == "SQLiteDatabase" and getattr(obj, "_conn", None) is not None:
             try:
                 obj.close()
                 closed = True
             except Exception:
                 pass
-    return closed, has_pending
+    return closed
 
 
 def checkpoint_database(db_path: str) -> None:
@@ -64,11 +54,9 @@ def checkpoint_database(db_path: str) -> None:
     with sqlite_connection(db_path) as conn:
         checkpoint = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
         if checkpoint[0] != 0:
-            _closed, has_pending = _close_leaked_frappe_connections()
+            _close_leaked_frappe_connections()
             import gc
             gc.collect()
-            if has_pending:
-                raise RuntimeError("Database checkpoint is busy; state was not saved.")
             checkpoint = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
         if checkpoint[0] != 0:
             raise RuntimeError("Database checkpoint is busy; state was not saved.")
