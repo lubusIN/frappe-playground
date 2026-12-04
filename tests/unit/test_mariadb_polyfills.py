@@ -307,6 +307,7 @@ class MariaDBPolyfillsTest(unittest.TestCase):
         self.assertIsNone(self.conn.execute("SELECT GREATEST(1, NULL, 3)").fetchone()[0])
         self.assertEqual(self.conn.execute("SELECT LEAST(1, 5, 3)").fetchone()[0], 1)
         self.assertIsNone(self.conn.execute("SELECT LEAST(1, NULL, 3)").fetchone()[0])
+        self.assertEqual(self.conn.execute("SELECT GREATEST(2, '10'), LEAST(2, '10')").fetchone(), (10, 2))
 
 
 if __name__ == "__main__":

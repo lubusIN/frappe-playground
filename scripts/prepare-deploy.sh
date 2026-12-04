@@ -9,6 +9,7 @@ if [ ! -f "artifacts/runtime/frappe_runtime.tar.gz" ]; then
 else
     echo "Runtime artifacts already cached, skipping docker build."
 fi
-npm run build
+npm run build:playground
+npm run docs:build
 bash scripts/check-limits.sh dist
 npm run verify:build

@@ -378,22 +378,24 @@ def _to_str(val):
     return str(val)
 
 
-def _sql_greatest(*args):
+def _sql_extremum(args, reducer):
     if not args or any(value is None for value in args):
         return None
     try:
-        return max(args)
+        return reducer(args)
     except TypeError:
-        return max(args, key=str)
+        try:
+            return reducer(float(value) for value in args)
+        except (TypeError, ValueError):
+            return reducer(args, key=_to_str)
+
+
+def _sql_greatest(*args):
+    return _sql_extremum(args, max)
 
 
 def _sql_least(*args):
-    if not args or any(value is None for value in args):
-        return None
-    try:
-        return min(args)
-    except TypeError:
-        return min(args, key=str)
+    return _sql_extremum(args, min)
 
 
 def _sql_concat(*args):

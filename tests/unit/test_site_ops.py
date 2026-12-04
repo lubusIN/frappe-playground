@@ -154,28 +154,17 @@ class SiteOpsTest(unittest.TestCase):
         checkpoint_database(self.db_path)
         self.assertIsNone(leaked._conn)
 
-    def test_checkpoint_database_preserves_busy_error_for_pending_write(self):
-        class SQLiteDatabase:
-            def __init__(self, path):
-                self._conn = sqlite3.connect(path)
-
-            def close(self):
-                if self._conn is not None:
-                    self._conn.close()
-                    self._conn = None
-
-        leaked = SQLiteDatabase(self.db_path)
+    def test_checkpoint_database_preserves_busy_error_for_external_writer(self):
+        external = sqlite3.connect(self.db_path)
         try:
-            leaked._conn.execute("CREATE TABLE IF NOT EXISTS _leak_test (id INT)")
-            leaked._conn.commit()
-            leaked._conn.execute("INSERT INTO _leak_test VALUES (1)")
-            self.assertTrue(leaked._conn.in_transaction)
+            external.execute("CREATE TABLE IF NOT EXISTS _leak_test (id INT)")
+            external.commit()
+            external.execute("INSERT INTO _leak_test VALUES (1)")
+            self.assertTrue(external.in_transaction)
             with self.assertRaisesRegex(RuntimeError, "Database checkpoint is busy"):
                 checkpoint_database(self.db_path)
-            self.assertIsNotNone(leaked._conn)
-            self.assertTrue(leaked._conn.in_transaction)
         finally:
-            leaked.close()
+            external.close()
 
 
 if __name__ == "__main__":

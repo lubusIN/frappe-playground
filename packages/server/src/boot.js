@@ -84,8 +84,14 @@ except Exception:
 
   log('Loading core packages...')
   for (let attempt = 1; attempt <= 3; attempt++) {
+    const errors = []
     try {
-      await pyodide.loadPackage(['micropip', 'cryptography', 'tzdata'])
+      await pyodide.loadPackage(['micropip', 'cryptography', 'tzdata'], {
+        errorCallback: message => errors.push(message),
+      })
+      if (errors.length > 0) {
+        throw new Error(errors.join('; '))
+      }
       break
     } catch (err) {
       if (attempt < 3) {
