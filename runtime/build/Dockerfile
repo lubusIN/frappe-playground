@@ -88,4 +88,7 @@ CMD cp -r /workspace/test-bench/env/lib/python3.14/site-packages/pypika /workspa
     find /workspace/test-bench/apps -name "node_modules" -type d -prune -exec rm -rf '{}' + && \
     tar -czhf /output/assets.tar.gz -C /workspace/assets_export assets && \
     cp /workspace/test-bench/sites/playground.local/db/*.db /output/site1.db && \
+    if [ -n "${HOST_UID:-}" ] && [ -n "${HOST_GID:-}" ]; then \
+        chown -R "${HOST_UID}:${HOST_GID}" /output; \
+    fi && \
     echo "🎉 Compilation Complete! Assets copied out of container successfully."
