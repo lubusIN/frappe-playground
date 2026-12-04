@@ -15,8 +15,11 @@ function run(command, args) {
 await mkdir(path.join(projectRoot, 'artifacts'), { recursive: true })
 await replaceDirectory(path.join(projectRoot, 'artifacts/runtime'), async staged => {
   await mkdir(staged)
+  const ownerArgs = typeof process.getuid === 'function' && typeof process.getgid === 'function'
+    ? ['-e', `HOST_UID=${process.getuid()}`, '-e', `HOST_GID=${process.getgid()}`]
+    : []
   run('docker', ['build', '--build-arg', `FRAPPE_VERSION=${version}`, '-t', 'frappe-playground', '-f', 'runtime/build/Dockerfile', '.'])
-  run('docker', ['run', '--rm', '-v', `${staged}:/output`, 'frappe-playground:latest'])
+  run('docker', ['run', '--rm', ...ownerArgs, '-v', `${staged}:/output`, 'frappe-playground:latest'])
   run('tar', ['-xzf', path.join(staged, 'assets.tar.gz'), '-C', staged])
   await rm(path.join(staged, 'assets.tar.gz'))
   run(process.execPath, ['scripts/write-runtime-manifest.mjs', staged, version])
