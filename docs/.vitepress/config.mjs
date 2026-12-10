@@ -3,7 +3,7 @@ import { lucideIcons } from 'frappe-ui/vite'
 import { fileURLToPath, URL } from 'node:url'
 import fs from 'node:fs'
 
-const playgroundLogo = fileURLToPath(new URL('../../.github/logo.svg', import.meta.url))
+const playgroundLogo = fileURLToPath(new URL('../../.github/assets/logo.svg', import.meta.url))
 const playgroundFavicon = fileURLToPath(new URL('../public/favicon.svg', import.meta.url))
 
 export default defineConfig({
